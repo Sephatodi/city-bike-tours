@@ -103,14 +103,6 @@ export default function Nav() {
               {label}
             </Link>
           ))}
-          <a
-            href={adminLoginUrl}
-            onClick={() => setMenuOpen(false)}
-            className="text-sm font-semibold uppercase tracking-widest"
-            style={{ color: "#D4A017" }}
-          >
-            Sign in
-          </a>
           <Link
             to="/schedule#price-calculator"
             onClick={() => setMenuOpen(false)}
