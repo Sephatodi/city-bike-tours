@@ -22,6 +22,23 @@ export function activationExpiry() {
 
 export const ACTIVATION_MAX_ATTEMPTS = 8;
 
+export function generateInviteToken() {
+  return randomBytes(24).toString("base64url");
+}
+
+export async function hashInviteToken(token) {
+  return bcrypt.hash(String(token), 10);
+}
+
+export async function verifyInviteToken(token, hash) {
+  if (!token || !hash) return false;
+  return bcrypt.compare(String(token), hash);
+}
+
+export function inviteTokenExpiry() {
+  return new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 days
+}
+
 function b64url(input) {
   return Buffer.from(input).toString("base64url");
 }

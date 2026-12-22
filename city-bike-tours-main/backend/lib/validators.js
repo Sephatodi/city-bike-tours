@@ -120,6 +120,7 @@ export const userCreateSchema = z.object({
   role: staffRoleSchema,
   team: z.string().trim().max(60).optional().or(z.literal("")),
   password: z.string().min(12, "Use at least 12 characters, or leave blank to generate one.").max(100).optional().or(z.literal("")),
+  invite: z.boolean().optional(),
 });
 
 export const userUpdateSchema = z.object({
