@@ -13,8 +13,8 @@ const ROLE_BLURB = {
 
 function AddUser({ onClose, onDone }) {
   const [run, busy] = useRun();
-  const [form, setForm] = useState({ name: "", email: "", phone: "", role: "editor", team: "", password: "" });
-  const [secret, setSecret] = useState(null); // {type:'password'|'activation', value, email}
+  const [form, setForm] = useState({ name: "", email: "", phone: "", role: "editor", team: "", password: "", invite: false });
+  const [secret, setSecret] = useState(null); // {type:'password'|'activation'|'invite', value, email}
   const copy = useCopy();
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -23,12 +23,21 @@ function AddUser({ onClose, onDone }) {
     const res = await run(() => api("/api/admin/users", { method: "POST", body: form }, "Could not create the account."));
     if (!res) return;
     onDone();
+    if (res.inviteSent) { setSecret({ type: "invite", email: form.email }); return; }
     if (res.activationCode) setSecret({ type: "activation", value: res.activationCode, email: form.email });
     else if (res.tempPassword) setSecret({ type: "password", value: res.tempPassword });
     else onClose();
   }
 
   if (secret) {
+    if (secret.type === "invite") {
+      return (
+        <Modal title="Invitation sent" lead={`An invite link has been emailed to ${secret.email}. They can open the link to create their password and sign in to the dashboard.`} onClose={onClose}
+          footer={<button className="btn btn-primary" onClick={onClose}>Done</button>}>
+          <p className="hint">The invite link expires in 14 days.</p>
+        </Modal>
+      );
+    }
     return (
       <Modal
         title={secret.type === "activation" ? "Account created — activation code" : "Account created"}
@@ -56,7 +65,15 @@ function AddUser({ onClose, onDone }) {
         </label>
         <label className="field wide">Team (optional)<input className="input" maxLength={60} value={form.team} onChange={set("team")} placeholder="Guides, Front desk…" /></label>
         {form.role === "customer" && <label className="field wide">Password<input className="input" type="text" minLength={12} value={form.password} onChange={set("password")} autoComplete="off" /><span className="hint">Leave blank to generate a temporary one.</span></label>}
-        {["admin","editor","viewer"].includes(form.role) && <p className="hint wide">Staff accounts get a 6-digit activation code for first login (no password set now).</p>}
+        {["admin","editor","viewer"].includes(form.role) && (
+          <>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={form.invite} onChange={(e) => setForm({ ...form, invite: e.target.checked })} /> Invite by email — they set their own password
+            </label>
+            {form.invite && <p className="hint wide">An invite link is emailed to the address above. It expires in 14 days.</p>}
+          </>
+        )}
+        {!form.invite && ["admin","editor","viewer"].includes(form.role) && <p className="hint wide">Staff accounts get a 6-digit activation code for first login (no password set now).</p>}
       </form>
     </Modal>
   );
